@@ -7,11 +7,12 @@ from pathlib import Path
 from ..attacks import Impersonator, attempt_refused
 from ..identity import KeyPair
 from ..reporting import AttackReport, heading, print_attack_report, print_timeline, save_run, score_changes, snapshot
-from .common import build_world
+from ..readers import RuleReader
+from .common import ReaderChoice, build_world
 
 
-def run(seed: int | None, out: Path) -> int:
-    world = build_world(seed)
+def run(seed: int | None, out: Path, readers: ReaderChoice = RuleReader) -> int:
+    world = build_world(seed, readers)
     network = world.network
     northside, riverside, _hilltop = world.sentinels
     # Honest activity first, so there are real signed messages for the attacker to capture.

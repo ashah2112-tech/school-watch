@@ -7,11 +7,12 @@ from pathlib import Path
 from ..attacks import Attempt, BadSentinel
 from ..profiles import LOGIN_WATCH
 from ..reporting import AttackReport, heading, print_attack_report, print_timeline, save_run, score_changes, snapshot
-from .common import build_world
+from ..readers import RuleReader
+from .common import ReaderChoice, build_world
 
 
-def run(seed: int | None, out: Path, mode: str) -> int:
-    world = build_world(seed)
+def run(seed: int | None, out: Path, mode: str, readers: ReaderChoice = RuleReader) -> int:
+    world = build_world(seed, readers)
     network = world.network
     northside = world.sentinels[0]
     # Lakeside is a real member school that a person vouched for. Its sentinel is the bad agent.

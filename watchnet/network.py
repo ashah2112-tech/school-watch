@@ -36,6 +36,7 @@ PERMISSION_FOR = {
     "sighting.request": ASK_PEERS,
     "case.close": ASK_PEERS,
     "sighting.report": SHARE_SIGHTINGS,
+    "sighting.decline": SHARE_SIGHTINGS,
     "block.propose": PROPOSE_BLOCKS,
     "review": REVIEW,
 }
@@ -293,6 +294,7 @@ class Network:
             "case.open": self._on_case_open,
             "sighting.request": self._on_sighting_request,
             "sighting.report": self._on_sighting_report,
+            "sighting.decline": self._on_sighting_decline,
             "block.propose": self._on_block_propose,
             "case.close": self._on_case_close,
             "review": self._on_review,
@@ -337,11 +339,8 @@ class Network:
         case.asked.append(witness.agent_id)
 
     def _on_sighting_report(self, envelope: Envelope) -> FollowUp:
-        case = self.cases.get(envelope.body["case_id"])
+        case = self._answered_case(envelope)
         witness = envelope.sender
-        if case is None or case.state != "open" or witness not in case.asked or witness in case.answered:
-            raise Rejected("this answer does not match an open question")
-        case.answered.append(witness)
         sightings = envelope.body["sightings"]
         if not isinstance(sightings, dict):
             raise Rejected("malformed answer: sightings must be listed by address")
@@ -352,6 +351,19 @@ class Network:
             )
         case.statements.append(self._statement(witness, sightings[case.address]))
         return lambda: self._score_drill_pass(case, witness)
+
+    def _on_sighting_decline(self, envelope: Envelope) -> None:
+        """A witness says it cannot answer. Nothing is counted and no reputation changes."""
+        self._answered_case(envelope)
+
+    def _answered_case(self, envelope: Envelope) -> Case:
+        """Find the open question a witness is replying to, and mark it as answered."""
+        case = self.cases.get(envelope.body["case_id"])
+        witness = envelope.sender
+        if case is None or case.state != "open" or witness not in case.asked or witness in case.answered:
+            raise Rejected("this answer does not match an open question")
+        case.answered.append(witness)
+        return case
 
     def _on_block_propose(self, envelope: Envelope) -> FollowUp:
         case = self._case_for(envelope)

@@ -16,6 +16,10 @@ or rejected. This file records that as the work happened.
   in this version, on 27 Dec 2026. The identity, message and log files were
   carried over from an earlier quiz-based version written the same day.
 
+- **Inside the product.** With `--reader model`, each sentinel asks Claude
+  (`claude-haiku-5-5`, through the Claude Code command line) to turn raw log
+  lines into records. Claude wrote that code too.
+
 ## What AI got wrong, and how it was found
 
 1. **One owner could have counted twice.** The first evidence rule capped each
@@ -55,6 +59,11 @@ or rejected. This file records that as the work happened.
   cannot see a private log, so a penalty would rest on a guess.
 - Rejected punishing an agent for fake praise it receives, because that would
   let anyone damage a rival by praising it from fake accounts.
+- Built the model reader twice. The first version called a paid API and could
+  not be tested, because no credits were bought, so it was removed. The second
+  version reaches Claude through Claude Code, and was run for real.
+- Rejected letting the model count failed logins or decide what is
+  suspicious. The model reads lines; code counts and decides.
 - Added a keyboard console (`demo --ask`) late on. A review against the brief
   before submitting found that human control was only shown by a script
   standing in for a person, so a real person could not stop anything.
@@ -63,6 +72,8 @@ or rejected. This file records that as the work happened.
 
 ## Not yet verified
 
+- The model reader has only been run with one model (`claude-haiku-5-5`) on
+  the made-up logs here. How often it misreads a line is not measured.
 - The code has been run on one machine only (macOS, Python 3.14).
 - The two research links in the README were found by a web search and match
   the claims made about them. The papers were not read in full.

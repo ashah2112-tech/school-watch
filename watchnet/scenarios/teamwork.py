@@ -7,13 +7,15 @@ from typing import Callable
 
 from ..console import Console
 from ..evidence import ALARM_LINE
+from ..readers import RuleReader
 from ..reporting import heading, print_profiles, print_scores, print_timeline, save_run, score_changes, snapshot
-from .common import OPERATOR, build_world
+from .common import OPERATOR, ReaderChoice, build_world
 
 
-def run(seed: int | None, out: Path, person: Callable[[str], str] | None = None) -> int:
+def run(seed: int | None, out: Path, person: Callable[[str], str] | None = None,
+        readers: ReaderChoice = RuleReader) -> int:
     """Run the demo. With `person` (a way to read a line from the keyboard), a real person is in control."""
-    world = build_world(seed)
+    world = build_world(seed, readers)
     network = world.network
     northside = world.sentinels[0]
     attacker = world.internet.password_spray()

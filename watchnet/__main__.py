@@ -11,6 +11,9 @@
 
 Each command exits with 0 if it went as intended and 1 if not. For an attack,
 "as intended" means every attempt was blocked.
+
+Add `--reader model` to any command and each sentinel reads its school's raw
+text log with an AI model (Claude, through the Claude Code command line).
 """
 
 from __future__ import annotations
@@ -20,7 +23,9 @@ import sys
 from pathlib import Path
 
 from .attacks import BadSentinel
+from .readers import ModelReader, ReaderError, RuleReader
 from .scenarios import bad_work, fake_reviews, false_alarm, impersonation, stop, teamwork
+from .scenarios.common import ReaderChoice
 
 ATTACKS = ("impersonation", "fake-reviews", "bad-work", "false-alarm")
 
@@ -29,6 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument("--seed", type=int, default=None, help="fix the made-up login traffic, to repeat a run exactly")
     shared.add_argument("--out", type=Path, default=Path("runs"), help="folder for logs and summaries (default: runs)")
+    shared.add_argument(
+        "--reader", choices=("rules", "model"), default="rules",
+        help="how sentinels read their logs: by rules (default), or with an AI model through Claude Code",
+    )
 
     parser = argparse.ArgumentParser(prog="python -m watchnet", description="A watch network of school sentinel agents.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -48,21 +57,21 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_attack(name: str, seed: int | None, out: Path, mode: str) -> int:
+def run_attack(name: str, seed: int | None, out: Path, mode: str, readers: ReaderChoice) -> int:
     if name == "impersonation":
-        return impersonation.run(seed, out)
+        return impersonation.run(seed, out, readers)
     if name == "fake-reviews":
-        return fake_reviews.run(seed, out)
+        return fake_reviews.run(seed, out, readers)
     if name == "bad-work":
-        return bad_work.run(seed, out, mode)
-    return false_alarm.run(seed, out)
+        return bad_work.run(seed, out, mode, readers)
+    return false_alarm.run(seed, out, readers)
 
 
-def run_all(seed: int | None, out: Path) -> int:
+def run_all(seed: int | None, out: Path, readers: ReaderChoice) -> int:
     results = {
-        "demo": teamwork.run(seed, out),
-        "stop": stop.run(seed, out),
-        **{f"attack {name}": run_attack(name, seed, out, BadSentinel.MODES[0]) for name in ATTACKS},
+        "demo": teamwork.run(seed, out, readers=readers),
+        "stop": stop.run(seed, out, readers),
+        **{f"attack {name}": run_attack(name, seed, out, BadSentinel.MODES[0], readers) for name in ATTACKS},
     }
     print("\nSummary\n-------")
     for name, code in results.items():
@@ -70,15 +79,32 @@ def run_all(seed: int | None, out: Path) -> int:
     return max(results.values())
 
 
+def run_command(args: argparse.Namespace, readers: ReaderChoice) -> int:
+    if args.command == "demo":
+        return teamwork.run(args.seed, args.out, person=input if args.ask else None, readers=readers)
+    if args.command == "stop":
+        return stop.run(args.seed, args.out, readers)
+    if args.command == "attack":
+        return run_attack(args.name, args.seed, args.out, args.mode, readers)
+    return run_all(args.seed, args.out, readers)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.command == "demo":
-        return teamwork.run(args.seed, args.out, person=input if args.ask else None)
-    if args.command == "stop":
-        return stop.run(args.seed, args.out)
-    if args.command == "attack":
-        return run_attack(args.name, args.seed, args.out, args.mode)
-    return run_all(args.seed, args.out)
+    if args.reader == "rules":
+        return run_command(args, RuleReader)
+
+    from .model import ClaudeLogParser  # only loaded when a model is asked for
+
+    parser = ClaudeLogParser()  # shared by every sentinel
+    try:
+        code = run_command(args, lambda portal: ModelReader(portal, parser))
+    except ReaderError as problem:
+        print(f"\nStopped: a sentinel could not read its log with the model: {problem}", file=sys.stderr)
+        code = 2
+    print(f"\nModel use: {parser.requests} requests to Claude "
+          f"({', '.join(sorted(parser.models_used)) or parser.model}), {parser.output_tokens} tokens written")
+    return code
 
 
 if __name__ == "__main__":

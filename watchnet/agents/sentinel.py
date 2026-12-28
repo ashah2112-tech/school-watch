@@ -9,7 +9,8 @@ from ..evidence import ALARM_LINE
 from ..messages import NETWORK, Envelope
 from ..network import Candidate, Rejected
 from ..profiles import ASK_PEERS, LOGIN_WATCH, PROPOSE_BLOCKS, REVIEW, SHARE_SIGHTINGS
-from ..world import Portal
+from ..readers import Reader, ReaderError, RuleReader
+from ..world import LoginAttempt, Portal
 from .base import Agent
 
 # Failed logins from one address, on this many different accounts, are worth
@@ -33,22 +34,36 @@ class Sentinel(Agent):
     skills = (LOGIN_WATCH,)
     permissions = (ASK_PEERS, SHARE_SIGHTINGS, PROPOSE_BLOCKS, REVIEW)
 
-    def __init__(self, name: str, owner: str, portal: Portal, permissions: tuple[str, ...] | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        owner: str,
+        portal: Portal,
+        permissions: tuple[str, ...] | None = None,
+        reader: Reader | None = None,
+    ) -> None:
         super().__init__(name, owner, watches=portal.host, permissions=permissions)
         self.portal = portal
+        self.reader = reader or RuleReader(portal)  # how it reads its log: by rules, or with a model
 
     # ------------------------------------------------------- reading its log
 
     def sighting_of(self, address: str) -> dict:
         """What this school's own log shows for one address."""
-        failed = [attempt for attempt in self.portal.log if attempt.address == address and not attempt.ok]
-        return {"failed": len(failed), "accounts": len({attempt.account for attempt in failed})}
+        return self._count(self.reader.attempts(mentioning=[address]), address)
 
     def suspects(self) -> list[str]:
         """Addresses in this school's log that look like someone trying many accounts."""
+        attempts = self.reader.attempts()
         handled = self.network.retired_drills | self.network.blocklist
-        addresses = {attempt.address for attempt in self.portal.log} - handled
-        return sorted(address for address in addresses if self._is_suspicious(self.sighting_of(address)))
+        addresses = {attempt.address for attempt in attempts} - handled
+        return sorted(address for address in addresses if self._is_suspicious(self._count(attempts, address)))
+
+    @staticmethod
+    def _count(attempts: list[LoginAttempt], address: str) -> dict:
+        """Count failed logins from one address. The reader reads the log; this code does the counting."""
+        failed = [attempt for attempt in attempts if attempt.address == address and not attempt.ok]
+        return {"failed": len(failed), "accounts": len({attempt.account for attempt in failed})}
 
     @staticmethod
     def _is_suspicious(sighting: dict) -> bool:
@@ -59,9 +74,9 @@ class Sentinel(Agent):
     def investigate(self, address: str) -> CaseResult:
         """Open a case on an address, pool what other schools saw and propose a block if it adds up."""
         case_id = f"case-{secrets.token_hex(3)}"
-        own = self.sighting_of(address)
-        line = "below" if own["failed"] < ALARM_LINE else "at or above"
         try:
+            own = self.sighting_of(address)
+            line = "below" if own["failed"] < ALARM_LINE else "at or above"
             self.send(NETWORK, "case.open", {
                 "case_id": case_id, "address": address, "own": own,
                 "reason": (
@@ -80,6 +95,8 @@ class Sentinel(Agent):
             return CaseResult(case_id, address, "closed", f"closed without a block: {verdict.reason}")
         except Rejected as refusal:
             return CaseResult(case_id, address, "stopped", f"stopped: {refusal}")
+        except ReaderError as problem:
+            return CaseResult(case_id, address, "stopped", f"stopped: could not read its own log: {problem}")
 
     def _ask(self, witness: Candidate, case_id: str, addresses: list[str]) -> None:
         """Ask one witness what it saw. The network keeps the answer, so it cannot be misquoted."""
@@ -101,7 +118,13 @@ class Sentinel(Agent):
     def handle(self, envelope: Envelope) -> Envelope | None:
         if envelope.kind != "sighting.request":
             return None
-        sightings = self.answer(envelope.body["addresses"])
+        try:
+            sightings = self.answer(envelope.body["addresses"])
+        except ReaderError as problem:
+            # An honest agent that cannot read its log says so. It does not guess.
+            return self.reply_to(envelope, "sighting.decline", {
+                "case_id": envelope.body["case_id"], "reason": f"could not read its own log: {problem}",
+            })
         seen = sum(1 for sighting in sightings.values() if sighting["failed"])
         return self.reply_to(envelope, "sighting.report", {
             "case_id": envelope.body["case_id"],
@@ -110,5 +133,6 @@ class Sentinel(Agent):
         })
 
     def answer(self, addresses: list[str]) -> dict[str, dict]:
-        """Look up every address it was asked about in its own log."""
-        return {address: self.sighting_of(address) for address in addresses}
+        """Look up every address it was asked about in its own log, reading the log once."""
+        attempts = self.reader.attempts(mentioning=addresses)
+        return {address: self._count(attempts, address) for address in addresses}

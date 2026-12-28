@@ -6,11 +6,12 @@ from pathlib import Path
 
 from ..audit import OK, Entry
 from ..reporting import heading, print_timeline, save_run
-from .common import OPERATOR, build_world
+from ..readers import RuleReader
+from .common import ReaderChoice, OPERATOR, build_world
 
 
-def run(seed: int | None, out: Path) -> int:
-    world = build_world(seed)
+def run(seed: int | None, out: Path, readers: ReaderChoice = RuleReader) -> int:
+    world = build_world(seed, readers)
     network = world.network
     northside, riverside, _hilltop = world.sentinels
     attacker = world.internet.password_spray()

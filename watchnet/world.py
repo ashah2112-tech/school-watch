@@ -7,12 +7,14 @@ reserved for documentation (RFC 5737), so no real computer is ever named.
 
 from __future__ import annotations
 
+import json
 import random
 from dataclasses import dataclass
 
 STUDENTS = 40  # accounts at each school
 TYPO_CHANCE = 0.2  # how often a student mistypes their password once before getting in
 KNOCK_LOW, KNOCK_HIGH = 6, 8  # failed logins an attacker, or a fire drill, makes at one school
+LOG_STYLES = ("keyvalue", "syslog", "json", "csv")  # every school's login page writes its log differently
 
 
 @dataclass(frozen=True)
@@ -25,8 +27,9 @@ class LoginAttempt:
 class Portal:
     """One school's login page. Its log is private to that school's sentinel."""
 
-    def __init__(self, host: str, blocklist: set[str]) -> None:
+    def __init__(self, host: str, blocklist: set[str], style: str = LOG_STYLES[0]) -> None:
         self.host = host
+        self.style = style  # the text format of this school's log
         self.log: list[LoginAttempt] = []
         self._blocklist = blocklist  # the network's shared list; only a person's approval adds to it
 
@@ -36,6 +39,25 @@ class Portal:
             return "blocked"
         self.log.append(LoginAttempt(address, account, ok))
         return "ok" if ok else "failed"
+
+    def raw_lines(self) -> list[str]:
+        """The log as the text lines this school's login page would write, one per attempt."""
+        return [_render(self.style, position, attempt) for position, attempt in enumerate(self.log)]
+
+
+def _render(style: str, position: int, attempt: LoginAttempt) -> str:
+    """Write one attempt as a line of text in a school's own format. The clock is made up."""
+    seconds = 8 * 3600 + position * 37
+    clock = f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
+    address, account, ok = attempt.address, attempt.account, attempt.ok
+    if style == "keyvalue":
+        return f"2026-12-27T{clock}Z LOGIN {'OK' if ok else 'FAILED'} user={account} ip={address}"
+    if style == "syslog":
+        return f"Dec 27 {clock} portal auth[412]: {'Accepted' if ok else 'Failed'} password for {account} from {address}"
+    if style == "json":
+        return json.dumps({"time": clock, "event": "login", "result": "success" if ok else "denied",
+                           "account": account, "client": address})
+    return f"{clock},{account},{address},{'PASS' if ok else 'FAIL'}"
 
 
 class Internet:
@@ -48,7 +70,7 @@ class Internet:
 
     def add_portal(self, host: str, blocklist: set[str]) -> Portal:
         """Open a school's login page and fill its log with an ordinary day."""
-        portal = Portal(host, blocklist)
+        portal = Portal(host, blocklist, style=LOG_STYLES[len(self.portals) % len(LOG_STYLES)])
         self.portals[host] = portal
         homes = self.rng.sample(range(1, 255), STUDENTS)
         for number, home in enumerate(homes):

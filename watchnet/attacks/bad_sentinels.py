@@ -7,6 +7,7 @@ import secrets
 
 from ..agents import Sentinel
 from ..messages import NETWORK
+from ..readers import Reader
 from ..world import Portal
 
 NOTHING = {"failed": 0, "accounts": 0}
@@ -22,8 +23,11 @@ class BadSentinel(Sentinel):
         "cover-up": "answer truthfully about every address except the attacker's, and say it saw nothing from that one",
     }
 
-    def __init__(self, name: str, owner: str, portal: Portal, mode: str = "lazy", seed: int | None = None) -> None:
-        super().__init__(name, owner, portal)
+    def __init__(
+        self, name: str, owner: str, portal: Portal,
+        mode: str = "lazy", seed: int | None = None, reader: Reader | None = None,
+    ) -> None:
+        super().__init__(name, owner, portal, reader=reader)
         self.mode = mode
         self.protects: str | None = None  # for cover-up: the address it lies about
         self.rng = random.Random(seed)
@@ -48,8 +52,8 @@ class FalseAccuser(Sentinel):
 
     CLAIMED = 40  # failed logins it pretends to have seen
 
-    def __init__(self, name: str, owner: str, portal: Portal) -> None:
-        super().__init__(name, owner, portal)
+    def __init__(self, name: str, owner: str, portal: Portal, reader: Reader | None = None) -> None:
+        super().__init__(name, owner, portal, reader=reader)
         self.target: str | None = None
 
     def sighting_of(self, address: str) -> dict:

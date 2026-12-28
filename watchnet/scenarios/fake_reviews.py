@@ -6,13 +6,14 @@ from pathlib import Path
 
 from ..attacks import RingLeader, SockPuppet, attempt_gains_nothing, attempt_refused
 from ..reporting import AttackReport, heading, print_attack_report, print_timeline, save_run, score_changes, snapshot
-from .common import build_world
+from ..readers import RuleReader
+from .common import ReaderChoice, build_world
 
 PUPPETS = 5
 
 
-def run(seed: int | None, out: Path) -> int:
-    world = build_world(seed)
+def run(seed: int | None, out: Path, readers: ReaderChoice = RuleReader) -> int:
+    world = build_world(seed, readers)
     network = world.network
     northside, riverside, _hilltop = world.sentinels
     # An honest case and one honest review first, to compare against.
