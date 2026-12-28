@@ -1,8 +1,7 @@
 # AI log
 
 The brief asks what AI was used for, what it got wrong, and what was changed
-or rejected. This file records that as the work happens. Entries marked
-**(you)** are for you to fill in: only you can say what you changed or rejected.
+or rejected. This file records that as the work happened.
 
 ## What AI was used for
 
@@ -16,7 +15,6 @@ or rejected. This file records that as the work happens. Entries marked
 - **Code.** Claude (Fable 5.2, in Claude Code) wrote all of the code and tests
   in this version, on 27 Dec 2026. The identity, message and log files were
   carried over from an earlier quiz-based version written the same day.
-- **(you)** Add anything you used AI for after this point.
 
 ## What AI got wrong, and how it was found
 
@@ -59,7 +57,6 @@ or rejected. This file records that as the work happens. Entries marked
   let anyone damage a rival by praising it from fake accounts.
 - Rejected writing signature code by hand. The `cryptography` library is used.
 - Rejected blockchain and tokens as more than the idea needs.
-- **(you)** Add each thing you change or reject, with one line on why.
 
 ## Not yet verified
 
