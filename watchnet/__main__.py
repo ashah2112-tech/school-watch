@@ -1,6 +1,7 @@
 """Command line: python -m watchnet <command>
 
     demo                    three sentinels catch an attack none can see alone
+    demo --ask              the same, with you in control: step, stop agents, approve or dismiss
     stop                    a person stops one agent mid-case, then the whole network
     attack impersonation    attack 1
     attack fake-reviews     attack 2
@@ -31,7 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(prog="python -m watchnet", description="A watch network of school sentinel agents.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("demo", parents=[shared], help="three sentinels catch an attack none can see alone")
+    demo = commands.add_parser("demo", parents=[shared], help="three sentinels catch an attack none can see alone")
+    demo.add_argument(
+        "--ask", action="store_true",
+        help="put yourself in control: see each message, stop agents, and approve or dismiss the block",
+    )
     commands.add_parser("stop", parents=[shared], help="a person stops one agent mid-case, then the whole network")
     commands.add_parser("all", parents=[shared], help="run both demos and every attack")
     attack = commands.add_parser("attack", parents=[shared], help="run one attack")
@@ -68,7 +73,7 @@ def run_all(seed: int | None, out: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "demo":
-        return teamwork.run(args.seed, args.out)
+        return teamwork.run(args.seed, args.out, person=input if args.ask else None)
     if args.command == "stop":
         return stop.run(args.seed, args.out)
     if args.command == "attack":

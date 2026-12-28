@@ -30,6 +30,7 @@ python3 -m venv .venv
 
 ```bash
 .venv/bin/python -m watchnet demo                   # three sentinels catch an attack together
+.venv/bin/python -m watchnet demo --ask             # the same, with you in control at the keyboard
 .venv/bin/python -m watchnet stop                   # a person stops one agent, then all of them
 .venv/bin/python -m watchnet attack impersonation   # attack 1
 .venv/bin/python -m watchnet attack fake-reviews    # attack 2
@@ -42,6 +43,11 @@ python3 -m venv .venv
 Options, placed after the command:
 
 - `--seed 7` repeats a run with the same made-up traffic. Without it, every run differs.
+- `--ask` (on `demo`) puts you in control. Each message an agent sends is shown
+  as it happens and the agents wait for you. Press Enter to continue, `s` to
+  stop one agent, `h` to halt every agent, or `g` to run on. When the agents
+  propose a block, `a` approves it and `d` dismisses it. Without `--ask`, a
+  script stands in for the person and approves.
 - `--out some/folder` changes where logs are saved (default `runs/`).
 - `--mode` picks the kind of bad answer for attack 3: `lazy` (default),
   `inventor` or `cover-up`. **`cover-up` is not blocked**, and its report says so.
@@ -58,7 +64,7 @@ Every command exits with 0 if it went as intended and 1 if not. For an attack,
 | Discovery | `Network.discover`: ranks agents that offer a skill by reputation, leaving out the asker's own owner, suspended agents and agents below 0. The sentinel leading a case picks its own witnesses and logs why. |
 | Teamwork | `Sentinel.investigate`: one sentinel opens a case and the other two report what their own logs show. Only the three together have enough evidence. |
 | Trust | `reputation.py` and `drills.py`: one score per agent. Every point traces to a logged event. |
-| Human control | `audit.py` records every action with its reason. Agents can only propose a block: `Network.approve_block` and `dismiss_block` are the person's decision. `Network.suspend` stops one agent and `Network.halt` stops all of them. |
+| Human control | `audit.py` records every action with its reason. `console.py` (`demo --ask`) lets a person at the keyboard watch each message, stop one agent (`Network.suspend`) or halt them all (`Network.halt`). Agents can only propose a block: a person approves or dismisses it (`Network.approve_block`, `dismiss_block`). |
 
 ## How trust works
 
@@ -192,6 +198,7 @@ All in `watchnet/`. Read in this order:
 | `evidence.py` | A case, and the rule for when evidence is enough. The numbers to change are at the top. |
 | `network.py` | The hub. `send` is the path every message takes. |
 | `agents/sentinel.py` | The honest agent: reading its log, leading a case, answering a question. |
+| `console.py` | The person at the keyboard: step, stop, halt, approve, dismiss. |
 | `attacks/` | The bad agents. |
 | `scenarios/` | One file per command. |
 | `audit.py`, `reporting.py` | The log, and printing. |

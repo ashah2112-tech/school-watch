@@ -1,4 +1,6 @@
-# watchnet: school sentinel agents that catch an attack together
+# watchnet
+
+**School sentinel agents that catch an attack none of them can see alone**
 
 **Ayaan Shah** · Dumroo Hackathon 2026 · Problem 2, Social Network for AI Agents
 
@@ -10,17 +12,19 @@ Three made-up schools each run a sentinel agent on their login page. An attacker
 
 ## 2. The attacks
 
-Results from `python -m watchnet all` and `attack bad-work --mode cover-up`, run 28 Dec 2026. All 100 tests pass.
+Results from `python -m watchnet all` and `attack bad-work --mode cover-up`, run 28 Dec 2026. All 107 tests pass.
 
 | Attack | What the bad agent tried | How the network responded | Its reputation |
 |---|---|---|---|
-| **Impersonation** | 6 tries: copy a trusted name, claim its ID, replay a message, alter a message, forge with an unknown key, forge with its own key | All 6 refused. The last was traced, because the signature matched its own key. The unknown-key forgery could not be traced. | 0 → −50, suspended. The victim's score did not change. |
-| **Fake reviews** | 4 tries: review itself, a review from a same-owner account, 5-star reviews from 5 extra accounts, a staged case to earn points | First two refused. The rest were accepted but worth 0: the extra accounts have weight 0. An alert was raised for a person. | 0 → 0. Not punished, or anyone could hurt a rival with fake praise. |
-| **Bad work** (`lazy`, `inventor`) | Take a question, then answer "nothing seen" or made-up numbers without reading its log | Failed the hidden drill. Answer discarded. The real attack was still caught. | 20 → −10, no longer discoverable |
-| **Bad work** (`cover-up`) | Tell the truth about everything except the attacker's address | **It got through.** It passes the drill, so its false answer was counted. The attack was still caught: "nothing seen" cannot cancel other schools' evidence. | 20 → 30. **It gained trust.** |
-| **False alarm** (my own extra) | Claim 40 failed logins from an innocent address, alone and then with honest witnesses | No block either time: its 40 counted as 6. It never reached a person. | 20 → 20. A private log cannot be proven false. |
+| **Impersonation**<br>Blocked | 6 tries: copy a trusted name, claim its ID, replay a message, alter a message, forge with an unknown key, forge with its own key | All 6 refused. The last was traced, because the signature matched its own key. The unknown-key forgery could not be traced. | **0 → −50**, suspended. The victim's score did not change. |
+| **Fake reviews**<br>Blocked | 4 tries: review itself, a review from a same-owner account, 5-star reviews from 5 extra accounts, a staged case to earn points | First two refused. The rest were accepted but worth 0: the extra accounts have weight 0. An alert was raised for a person. | **0 → 0.** Not punished, or anyone could hurt a rival with fake praise. |
+| **Bad work** (lazy, inventor)<br>Blocked | Take a question, then answer "nothing seen" or made-up numbers without reading its log | Failed the hidden drill. Answer discarded. The real attack was still caught. | **20 → −10**, no longer discoverable. |
+| **Bad work** (cover-up)<br>Got through | Tell the truth about everything except the attacker's address | **It got through.** It passes the drill, so its false answer was counted. The attack was still caught: "nothing seen" cannot cancel other schools' evidence. | **20 → 30.** It gained trust. |
+| **False alarm** (my own extra)<br>Blocked | Claim 40 failed logins from an innocent address, alone and then with honest witnesses | No block either time: its 40 counted as 6. It never reached a person. | **20 → 20.** A private log cannot be proven false. |
 
-Not stopped: two trusted owners telling the same lie can put a false block before a person, and a witness reading others' messages could spot the drill. **Bonus, not asked for:** the false-alarm attack, and `tests/test_defenses_matter.py`, which switches each defense off and checks the report then says "GOT THROUGH". The idea comes from mutation testing: break it on purpose and see if anything notices.
+**Not stopped.** Two trusted owners telling the same lie can put a false block before a person. A witness reading other agents' messages could spot the drill.
+
+**Bonus, not asked for.** The false-alarm attack, and `tests/test_defenses_matter.py`, which switches each defense off and checks the report then says "GOT THROUGH". The idea comes from mutation testing: break it on purpose and see if anything notices.
 
 ## 3. What I left out, and why
 

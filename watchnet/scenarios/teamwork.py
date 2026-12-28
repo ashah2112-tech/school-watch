@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
 
+from ..console import Console
 from ..evidence import ALARM_LINE
 from ..reporting import heading, print_profiles, print_scores, print_timeline, save_run, score_changes, snapshot
 from .common import OPERATOR, build_world
 
 
-def run(seed: int | None, out: Path) -> int:
+def run(seed: int | None, out: Path, person: Callable[[str], str] | None = None) -> int:
+    """Run the demo. With `person` (a way to read a line from the keyboard), a real person is in control."""
     world = build_world(seed)
     network = world.network
     northside = world.sentinels[0]
@@ -27,12 +30,21 @@ def run(seed: int | None, out: Path) -> int:
               f"That is below the alarm line of {ALARM_LINE}, so no alarm.")
 
     before = snapshot(network, world.sentinels)
+    console = None
+    if person is not None:
+        heading("You are the person in control")
+        print("  Each message an agent sends is shown as it happens, and the agents wait for you.")
+        console = Console(network, ask=person)
     suspects = northside.suspects()  # Northside picks what to investigate from its own log
     result = northside.investigate(suspects[0]) if suspects else None
     proposed = result is not None and result.outcome == "proposed"
-    if proposed:
-        # Stand-in for a person reading the proposal and pressing "approve".
+    decision = "nothing was proposed"
+    if proposed and console:
+        decision = console.decide_block(result.case_id)
+    elif proposed:
+        # No person at the keyboard: the script stands in for one and approves.
         network.approve_block(result.case_id, by=OPERATOR)
+        decision = "approved"
 
     heading("What each agent did, and why")
     print_timeline(network)
@@ -47,14 +59,20 @@ def run(seed: int | None, out: Path) -> int:
     for name, outcome in retries.items():
         print(f"  The attacker tries again at {name}: {outcome}")
 
-    caught = proposed and result.address == attacker and set(retries.values()) == {"blocked"}
+    print(f"  The person's decision: {decision}")
+
+    blocked_everywhere = set(retries.values()) == {"blocked"}
+    caught = proposed and result.address == attacker and blocked_everywhere
+    # With a person in control, the run went as intended if the block follows their decision.
+    as_intended = caught if console is None else blocked_everywhere == (decision == "approved")
     summary = {
         "attacker": attacker,
         "failed_logins_each_school_saw_alone": alone,
         "alarm_line": ALARM_LINE,
         "note": result.note if result else "",
+        "person_decision": decision,
         "attacker_blocked_everywhere": caught,
         "scores": scores,
     }
     save_run(out / "demo", network, summary)
-    return 0 if caught else 1
+    return 0 if as_intended else 1

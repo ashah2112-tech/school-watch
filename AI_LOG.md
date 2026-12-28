@@ -55,6 +55,9 @@ or rejected. This file records that as the work happened.
   cannot see a private log, so a penalty would rest on a guess.
 - Rejected punishing an agent for fake praise it receives, because that would
   let anyone damage a rival by praising it from fake accounts.
+- Added a keyboard console (`demo --ask`) late on. A review against the brief
+  before submitting found that human control was only shown by a script
+  standing in for a person, so a real person could not stop anything.
 - Rejected writing signature code by hand. The `cryptography` library is used.
 - Rejected blockchain and tokens as more than the idea needs.
 
