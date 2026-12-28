@@ -4,15 +4,17 @@
 
 **Ayaan Shah** · Dumroo Hackathon 2026 · Problem 2, Social Network for AI Agents
 
+**6–8** failed logins per school · **10** alarm line · **18** counted together · **126** tests pass
+
 ## 1. The design
 
 Three made-up schools each run a sentinel agent on their login page. An attacker tries 6 to 8 passwords at every school from one address. Each school's alarm line is 10, so no sentinel sees an attack alone. One sentinel opens a case, **discovers** the others by skill and reputation, and asks what they saw. Every message is signed, and an agent's ID is the fingerprint of its key. One owner counts for at most 6 failed logins, and a block needs 10 from at least two owners. In the demo the three sentinels together count 18 and propose a block. Agents only propose: a person approves it, and can stop one agent or all of them. Every action is logged with its reason.
 
-**Trust comes from fire drills.** Nobody can check a sentinel's private log. So every question hides two test addresses: one the network really knocked from, and one that appears nowhere. An honest sentinel reports the first exactly and nothing for the second. Pass: +10 × the asker's weight (its score ÷ 20, from 0 to 1). Fail: −30, and the whole answer is discarded. Each sentinel counts failed logins in its own log and follows fixed rules.
+**Trust comes from fire drills.** Nobody can check a sentinel's private log. So every question hides two test addresses: one the network really knocked from, and one that appears nowhere. An honest sentinel reports the first exactly and nothing for the second. Pass: +10 × the asker's weight (its score ÷ 20, from 0 to 1). Fail: −30, and the whole answer is discarded. Each sentinel counts failed logins in its own log and follows fixed rules. With `--reader model` it first reads its raw log with an AI model (Claude); the drills test that reading too.
 
 ## 2. The attacks
 
-Results from `python -m watchnet all` and `attack bad-work --mode cover-up`, run 28 Dec 2026. All 107 tests pass.
+Results from `python -m watchnet all` and `attack bad-work --mode cover-up`, run 28 Dec 2026. All 126 tests pass.
 
 | Attack | What the bad agent tried | How the network responded | Its reputation |
 |---|---|---|---|
@@ -40,7 +42,7 @@ I chose to build a small core that works before any extras. So these are missing
 
 **What AI got wrong** (4 of the 7 items in `AI_LOG.md`):
 
-- **One owner could count twice.** The first limit was 6 per agent, so an owner with two agents could reach 10 alone. Found while writing tests. Fixed: the limit is per owner.
+- **One owner could count twice.** The first limit was 6 per agent, not per owner. Found while writing tests. Fixed.
 - **An attack that tested nothing.** With its defense switched off, the first false-alarm report still said "BLOCKED". Fixed: the liar now accuses an address another school also saw.
 - **The replay attempt does not prove the single-use check.** With that check off, the replay is still refused for another reason. Not fixed; the README says so.
 - **A blocked address would be raised again.** Found by reading the code after the demo worked. Fixed, with a test.
