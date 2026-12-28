@@ -1,6 +1,6 @@
 # watchnet: school sentinel agents that catch an attack together
 
-**[Your name]** · Dumroo Hackathon 2026 · Problem 2, Social Network for AI Agents
+**Ayaan Shah** · Dumroo Hackathon 2026 · Problem 2, Social Network for AI Agents
 
 ## 1. The design
 
@@ -41,4 +41,4 @@ I chose to build a small core that works before any extras. So these are missing
 - **The replay attempt does not prove the single-use check.** With that check off, the replay is still refused for another reason. Not fixed; the README says so.
 - **A blocked address would be raised again.** Found by reading the code after the demo worked. Fixed, with a test.
 
-**Changed or rejected.** Rejected punishing a claim that cannot be checked, because the penalty would rest on a guess. Rejected running drills ahead of time, because unused drills would look like attacks in every log. Rejected hand-written signature code: the `cryptography` library is used. `[Add anything you changed or rejected yourself]`
+**Changed or rejected.** Rejected punishing a claim that cannot be checked, because the penalty would rest on a guess. Rejected running drills ahead of time, because unused drills would look like attacks in every log. Rejected hand-written signature code: the `cryptography` library is used.
