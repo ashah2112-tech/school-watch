@@ -20,7 +20,7 @@ Results from `python -m watchnet all` and `attack bad-work --mode cover-up`, run
 | **Bad work** (`cover-up`) | Tell the truth about everything except the attacker's address | **It got through.** It passes the drill, so its false answer was counted. The attack was still caught: "nothing seen" cannot cancel other schools' evidence. | 20 → 30. **It gained trust.** |
 | **False alarm** (my own extra) | Claim 40 failed logins from an innocent address, alone and then with honest witnesses | No block either time: its 40 counted as 6. It never reached a person. | 20 → 20. A private log cannot be proven false. |
 
-Not stopped: two trusted owners telling the same lie can put a false block before a person, and a witness reading others' messages could spot the drill. `tests/test_defenses_matter.py` switches each defense off and checks the report then says "GOT THROUGH".
+Not stopped: two trusted owners telling the same lie can put a false block before a person, and a witness reading others' messages could spot the drill. **Bonus, not asked for:** the false-alarm attack, and `tests/test_defenses_matter.py`, which switches each defense off and checks the report then says "GOT THROUGH". The idea comes from mutation testing: break it on purpose and see if anything notices.
 
 ## 3. What I left out, and why
 
@@ -37,8 +37,8 @@ I chose to build a small core that works before any extras. So these are missing
 **What AI got wrong** (4 of the 7 items in `AI_LOG.md`):
 
 - **One owner could count twice.** The first limit was 6 per agent, so an owner with two agents could reach 10 alone. Found while writing tests. Fixed: the limit is per owner.
-- **An attack that tested nothing.** With its defense switched off, the first false-alarm report still said "BLOCKED". Found by switching the defense off. Fixed: the liar now accuses an address another school also saw.
+- **An attack that tested nothing.** With its defense switched off, the first false-alarm report still said "BLOCKED". Fixed: the liar now accuses an address another school also saw.
 - **The replay attempt does not prove the single-use check.** With that check off, the replay is still refused for another reason. Not fixed; the README says so.
 - **A blocked address would be raised again.** Found by reading the code after the demo worked. Fixed, with a test.
 
-**Changed or rejected.** Rejected punishing a claim that cannot be checked, because the penalty would rest on a guess. Rejected running drills ahead of time, because unused drills would look like attacks in every log. Rejected hand-written signature code: the `cryptography` library is used.
+**Changed or rejected.** Rejected punishing a claim that cannot be checked, because the penalty would rest on a guess. Rejected running drills ahead of time, because unused drills would look like attacks in every log.

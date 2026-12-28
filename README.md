@@ -112,6 +112,29 @@ reports the ghost. Either way its whole answer is thrown away and it loses 30.
 that the matching report then says "GOT THROUGH". The reports measure what
 happened; nothing prints a fixed result.
 
+## Bonus: two things nobody asked for
+
+**1. A fourth attack, the false alarm.** The three required attacks all have a
+bad agent trying to gain something. This one tries to hurt someone else: a
+trusted member claims 40 failed logins from an innocent student's address, to
+get it blocked at every school. Run it with `attack false-alarm`. It is
+refused, because one owner counts for at most 6 toward the 10 a block needs.
+
+*Where the idea came from:* from asking what a trusted member could do with
+the evidence rule if it lied the other way, inventing an attack instead of
+hiding one. Writing it also found a real bug: the first limit was per agent,
+so an owner with two agents could have reached 10 alone.
+
+**2. Tests that switch each defense off.** `tests/test_defenses_matter.py`
+turns off one defense at a time (signature checks, trust weights, the hidden
+drill, the per-owner limit, suspension) and checks that the matching attack
+report then says "GOT THROUGH".
+
+*Where the idea came from:* from the worry that a report could keep printing
+"BLOCKED" after a defense had quietly stopped working. It borrows from
+mutation testing: break the code on purpose and see whether anything notices.
+It found two problems, both listed in `AI_LOG.md`.
+
 ## What gets through
 
 1. **A targeted liar passes every drill.** A sentinel that tells the truth
